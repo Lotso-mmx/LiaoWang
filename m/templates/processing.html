@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block title %}数据处理 - CYBER DATA{% endblock %}
+
+{% block page_title %}数据处理中心{% endblock %}
+
+{% block extra_css %}
+<style>
+    .section-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+        margin-bottom: 25px;
+    }
+    
+    @media (max-width: 1200px) {
+        .section-grid { grid-template-columns: 1fr; }
+    }
+    
+    /* 控制面板 */
+    .control-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .control-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        border-radius: 10px;
+    }
+    
+    .control-label {
+        color: #94a3b8;
+        flex: 1;
+    }
+    
+    .control-value {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .interval-input {
+        width: 100px;
+        padding: 10px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 6px;
+        color: #e0e7ff;
+        text-align: center;
+    }
+    
+    .interval-input:focus {
+        outline: none;
+        border-color: #00d4ff;
+    }
+    
+    /* 统计卡片 */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+    
+    .stat-box {
+        padding: 25px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        border-radius: 10px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-box::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+    }
+    
+    .stat-box .value {
+        font-size: 2rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #00d4ff, #a855f7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .stat-box .label {
+        color: #94a3b8;
+        margin-top: 8px;
+        font-size: 0.9rem;
+    }
+    
+    /* 报告列表 */
+    .report-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .report-item {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 18px 20px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        border-radius: 10px;
+        margin-bottom: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .report-item:hover {
+        border-color: rgba(0, 212, 255, 0.4);
+        background: rgba(0, 212, 255, 0.05);
+        box-shadow: 0 0 20px rgba(0, 212, 255, 0.1);
+    }
+    
+    .report-icon {
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(168, 85, 247, 0.2));
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 10px;
+        font-size: 1.5rem;
+    }
+    
+    .report-info {
+        flex: 1;
+    }
+    
+    .report-time {
+        color: #e0e7ff;
+        font-size: 1rem;
+        margin-bottom: 4px;
+    }
+    
+    .report-count {
+        color: #94a3b8;
+        font-size: 0.9rem;
+    }
+    
+    .report-count span {
+        color: #00d4ff;
+    }
+    
+    .report-arrow {
+        color: #64748b;
+        font-size: 1.2rem;
+    }
+    
+    /* 模态框 */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .modal-overlay.active {
+        display: flex;
+    }
+    
+    .modal-content {
+        background: #0f1628;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 16px;
+        width: 90%;
+        max-width: 800px;
+        max-height: 80vh;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .modal-content::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #00d4ff, #a855f7, #ff00ff);
+    }
+    
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 25px;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .modal-title {
+        color: #00d4ff;
+        font-size: 1.2rem;
+    }
+    
+    .modal-close {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: color 0.3s;
+    }
+    
+    .modal-close:hover {
+        color: #ff00ff;
+    }
+    
+    .modal-body {
+        padding: 25px;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+    
+    .report-json {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 212, 255, 0.2);
+        border-radius: 8px;
+        padding: 20px;
+        font-family: 'Consolas', monospace;
+        font-size: 0.9rem;
+        color: #e0e7ff;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+    
+    /* 消息提示 */
+    .toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        border-radius: 8px;
+        z-index: 9999;
+        animation: slideIn 0.3s ease;
+    }
+    
+    .toast.success {
+        background: rgba(34, 197, 94, 0.9);
+        border: 1px solid #22c55e;
+    }
+    
+    .toast.error {
+        background: rgba(255, 0, 255, 0.2);
+        border: 1px solid #ff00ff;
+        color: #ff6b9d;
+    }
+    
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #64748b;
+    }
+    
+    /* 处理状态指示器 */
+    .processing-indicator {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 20px;
+        background: rgba(0, 212, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .processing-indicator.active {
+        display: flex;
+    }
+    
+    .processing-spinner {
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(0, 212, 255, 0.2);
+        border-top-color: #00d4ff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-grid">
+    <!-- 控制面板 -->
+    <div class="cyber-card">
+        <div class="cyber-card-title">
+            <span>◈</span> 处理控制
+        </div>
+        
+        <div class="control-panel">
+            <div class="control-item">
+                <span class="control-label">手动触发数据处理分析</span>
+                <button class="cyber-btn cyber-btn-primary" onclick="runProcess()">立即执行</button>
+            </div>
+            
+            <div class="control-item">
+                <span class="control-label">自动处理间隔</span>
+                <div class="control-value">
+                    <input type="number" id="intervalInput" class="interval-input" value="{{ interval }}" min="0" placeholder="秒">
+                    <span style="color: #64748b;">秒</span>
+                    <button class="cyber-btn cyber-btn-secondary" onclick="saveInterval()">保存</button>
+                </div>
+            </div>
+            
+            <div class="processing-indicator" id="processingIndicator">
+                <div class="processing-spinner"></div>
+                <span style="color: #00d4ff;">正在处理数据...</span>
+            </div>
+        </div>
+        
+        <div class="decoration-line"></div>
+        
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="value" id="totalReports">{{ reports|length }}</div>
+                <div class="label">分析报告数</div>
+            </div>
+            <div class="stat-box">
+                <div class="value">{{ interval }}</div>
+                <div class="label">处理间隔(秒)</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 报告列表 -->
+    <div class="cyber-card">
+        <div class="cyber-card-title">
+            <span>◇</span> 分析报告
+        </div>
+        
+        <div class="report-list">
+            {% if reports %}
+                {% for report in reports %}
+                <div class="report-item" onclick="viewReport({{ report.id }})">
+                    <div class="report-icon">◎</div>
+                    <div class="report-info">
+                        <div class="report-time">{{ report.run_at[:16] if report.run_at else '未知时间' }}</div>
+                        <div class="report-count">处理数据: <span>{{ report.total or 0 }}</span> 条</div>
+                    </div>
+                    <div class="report-arrow">→</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>暂无分析报告</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 报告详情模态框 -->
+<div class="modal-overlay" id="reportModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">报告详情</h3>
+            <button class="modal-close" onclick="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <pre class="report-json" id="reportContent">加载中...</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+function runProcess() {
+    document.getElementById('processingIndicator').classList.add('active');
+    
+    fetch('/api/process/run', {
+        method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById('processingIndicator').classList.remove('active');
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast(`处理完成，分析了 ${data.total || 0} 条数据`);
+            setTimeout(() => location.reload(), 1500);
+        }
+    })
+    .catch(err => {
+        document.getElementById('processingIndicator').classList.remove('active');
+        showToast('处理失败: ' + err.message, 'error');
+    });
+}
+
+function saveInterval() {
+    const seconds = parseInt(document.getElementById('intervalInput').value) || 0;
+    
+    fetch('/api/process/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seconds })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast(`已设置处理间隔为 ${seconds} 秒`);
+        }
+    })
+    .catch(err => showToast('保存失败: ' + err.message, 'error'));
+}
+
+function viewReport(id) {
+    document.getElementById('reportModal').classList.add('active');
+    document.getElementById('reportContent').textContent = '加载中...';
+    
+    fetch(`/api/report/${id}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                document.getElementById('reportContent').textContent = '加载失败: ' + data.error;
+            } else {
+                document.getElementById('reportContent').textContent = JSON.stringify(data, null, 2);
+            }
+        })
+        .catch(err => {
+            document.getElementById('reportContent').textContent = '加载失败: ' + err.message;
+        });
+}
+
+function closeModal() {
+    document.getElementById('reportModal').classList.remove('active');
+}
+
+// 点击遮罩关闭
+document.getElementById('reportModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
+{% endblock %}

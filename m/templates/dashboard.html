@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+
+{% block title %}控制台 - CYBER DATA{% endblock %}
+
+{% block page_title %}数据采集控制台{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 搜索区域 */
+    .search-section {
+        margin-bottom: 30px;
+    }
+    
+    .search-box {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+    
+    .search-input-wrapper {
+        flex: 1;
+        position: relative;
+    }
+    
+    .search-input {
+        width: 100%;
+        padding: 16px 20px 16px 50px;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 10px;
+        color: #e0e7ff;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #00d4ff;
+        box-shadow: 0 0 25px rgba(0, 212, 255, 0.3);
+    }
+    
+    .search-icon {
+        position: absolute;
+        left: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #00d4ff;
+        font-size: 1.2rem;
+    }
+    
+    .limit-input {
+        width: 100px;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 10px;
+        color: #e0e7ff;
+        text-align: center;
+    }
+    
+    .limit-input:focus {
+        outline: none;
+        border-color: #a855f7;
+        box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
+    }
+    
+    /* 操作按钮组 */
+    .action-buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+    
+    /* 结果统计 */
+    .result-stats {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+    
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 20px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 212, 255, 0.2);
+        border-radius: 8px;
+    }
+    
+    .stat-item .label {
+        color: #94a3b8;
+    }
+    
+    .stat-item .value {
+        color: #00d4ff;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    
+    /* 结果列表 */
+    .results-container {
+        max-height: 600px;
+        overflow-y: auto;
+        padding-right: 10px;
+    }
+    
+    .results-container::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .results-container::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 3px;
+    }
+    
+    .results-container::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, #00d4ff, #a855f7);
+        border-radius: 3px;
+    }
+    
+    .result-item {
+        display: flex;
+        gap: 20px;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        border-radius: 10px;
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .result-item:hover {
+        border-color: rgba(0, 212, 255, 0.4);
+        background: rgba(0, 212, 255, 0.05);
+        box-shadow: 0 0 20px rgba(0, 212, 255, 0.1);
+    }
+    
+    .result-item input[type="checkbox"] {
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border: 2px solid #00d4ff;
+        border-radius: 4px;
+        cursor: pointer;
+        position: relative;
+        flex-shrink: 0;
+        margin-top: 5px;
+    }
+    
+    .result-item input[type="checkbox"]:checked {
+        background: linear-gradient(135deg, #00d4ff, #a855f7);
+    }
+    
+    .result-item input[type="checkbox"]:checked::after {
+        content: '✓';
+        position: absolute;
+        color: white;
+        font-size: 14px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+    
+    .result-cover {
+        width: 120px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+        flex-shrink: 0;
+    }
+    
+    .result-content {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .result-title {
+        font-size: 1.05rem;
+        color: #e0e7ff;
+        margin-bottom: 8px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .result-title a {
+        color: inherit;
+        text-decoration: none;
+        transition: color 0.3s;
+    }
+    
+    .result-title a:hover {
+        color: #00d4ff;
+    }
+    
+    .result-summary {
+        font-size: 0.9rem;
+        color: #94a3b8;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .result-url {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin-top: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    /* 空状态 */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #64748b;
+    }
+    
+    .empty-state .icon {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        opacity: 0.5;
+    }
+    
+    .empty-state p {
+        font-size: 1.1rem;
+    }
+    
+    /* 加载状态 */
+    .loading {
+        display: none;
+        text-align: center;
+        padding: 40px;
+    }
+    
+    .loading.active {
+        display: block;
+    }
+    
+    .spinner {
+        width: 50px;
+        height: 50px;
+        border: 3px solid rgba(0, 212, 255, 0.2);
+        border-top-color: #00d4ff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    /* 消息提示 */
+    .toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        border-radius: 8px;
+        z-index: 9999;
+        animation: slideIn 0.3s ease;
+    }
+    
+    .toast.success {
+        background: rgba(34, 197, 94, 0.9);
+        border: 1px solid #22c55e;
+    }
+    
+    .toast.error {
+        background: rgba(255, 0, 255, 0.2);
+        border: 1px solid #ff00ff;
+        color: #ff6b9d;
+    }
+    
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    
+    /* 全选控制 */
+    .select-all-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+        padding: 10px 15px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+    }
+    
+    .select-all-wrapper label {
+        color: #94a3b8;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cyber-card search-section">
+    <div class="cyber-card-title">
+        <span>◈</span> 关键词搜索
+    </div>
+    
+    <div class="search-box">
+        <div class="search-input-wrapper">
+            <span class="search-icon">⌕</span>
+            <input type="text" id="searchKeyword" class="search-input" placeholder="输入搜索关键词...">
+        </div>
+        <input type="number" id="searchLimit" class="limit-input" value="50" min="1" max="500" placeholder="数量">
+    </div>
+    
+    <div class="action-buttons">
+        <button class="cyber-btn cyber-btn-primary" onclick="doSearch()">
+            开始搜索
+        </button>
+        <button class="cyber-btn cyber-btn-secondary" onclick="saveSelected()">
+            保存选中
+        </button>
+        <button class="cyber-btn cyber-btn-secondary" onclick="saveAll()">
+            保存全部
+        </button>
+    </div>
+</div>
+
+<div class="cyber-card">
+    <div class="cyber-card-title">
+        <span>◇</span> 搜索结果
+    </div>
+    
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>正在搜索数据...</p>
+    </div>
+    
+    <div id="resultsArea">
+        <div class="empty-state" id="emptyState">
+            <div class="icon">◎</div>
+            <p>输入关键词开始搜索</p>
+        </div>
+        
+        <div id="resultStats" class="result-stats" style="display: none;">
+            <div class="stat-item">
+                <span class="label">关键词：</span>
+                <span class="value" id="statKeyword">-</span>
+            </div>
+            <div class="stat-item">
+                <span class="label">结果数：</span>
+                <span class="value" id="statTotal">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="label">已选中：</span>
+                <span class="value" id="statSelected">0</span>
+            </div>
+        </div>
+        
+        <div class="select-all-wrapper" id="selectAllWrapper" style="display: none;">
+            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+            <label for="selectAll">全选 / 取消全选</label>
+        </div>
+        
+        <div class="results-container" id="resultsList"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentItems = [];
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+function doSearch() {
+    const keyword = document.getElementById('searchKeyword').value.trim();
+    const limit = document.getElementById('searchLimit').value || 50;
+    
+    if (!keyword) {
+        showToast('请输入搜索关键词', 'error');
+        return;
+    }
+    
+    document.getElementById('loading').classList.add('active');
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('resultStats').style.display = 'none';
+    document.getElementById('selectAllWrapper').style.display = 'none';
+    document.getElementById('resultsList').innerHTML = '';
+    
+    fetch(`/api/search?wd=${encodeURIComponent(keyword)}&limit=${limit}`)
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('loading').classList.remove('active');
+            
+            if (data.error && data.items && data.items.length === 0) {
+                showToast(data.error, 'error');
+                document.getElementById('emptyState').style.display = 'block';
+                document.getElementById('emptyState').innerHTML = `
+                    <div class="icon">◎</div>
+                    <p>${data.error}</p>
+                `;
+                return;
+            }
+            
+            currentItems = data.items || [];
+            renderResults(keyword, currentItems);
+        })
+        .catch(err => {
+            document.getElementById('loading').classList.remove('active');
+            showToast('搜索失败: ' + err.message, 'error');
+        });
+}
+
+function renderResults(keyword, items) {
+    const listEl = document.getElementById('resultsList');
+    
+    if (!items.length) {
+        document.getElementById('emptyState').style.display = 'block';
+        document.getElementById('emptyState').innerHTML = `
+            <div class="icon">◎</div>
+            <p>未找到相关结果</p>
+        `;
+        return;
+    }
+    
+    document.getElementById('resultStats').style.display = 'flex';
+    document.getElementById('selectAllWrapper').style.display = 'flex';
+    document.getElementById('statKeyword').textContent = keyword;
+    document.getElementById('statTotal').textContent = items.length;
+    updateSelectedCount();
+    
+    listEl.innerHTML = items.map((item, idx) => `
+        <div class="result-item">
+            <input type="checkbox" class="item-checkbox" data-index="${idx}" onchange="updateSelectedCount()">
+            ${item.cover ? `<img src="${item.cover}" class="result-cover" onerror="this.style.display='none'">` : ''}
+            <div class="result-content">
+                <div class="result-title">
+                    <a href="${item.url}" target="_blank">${item.title || '无标题'}</a>
+                </div>
+                <div class="result-summary">${item.summary || ''}</div>
+                <div class="result-url">${item.url || ''}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateSelectedCount() {
+    const checkboxes = document.querySelectorAll('.item-checkbox:checked');
+    document.getElementById('statSelected').textContent = checkboxes.length;
+}
+
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll').checked;
+    document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = selectAll);
+    updateSelectedCount();
+}
+
+function getSelectedItems() {
+    const selected = [];
+    document.querySelectorAll('.item-checkbox:checked').forEach(cb => {
+        const idx = parseInt(cb.dataset.index);
+        if (currentItems[idx]) selected.push(currentItems[idx]);
+    });
+    return selected;
+}
+
+function saveSelected() {
+    const items = getSelectedItems();
+    if (!items.length) {
+        showToast('请先选择要保存的数据', 'error');
+        return;
+    }
+    saveItems(items);
+}
+
+function saveAll() {
+    if (!currentItems.length) {
+        showToast('没有可保存的数据', 'error');
+        return;
+    }
+    saveItems(currentItems);
+}
+
+function saveItems(items) {
+    const keyword = document.getElementById('searchKeyword').value.trim();
+    
+    fetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, keyword })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast(`成功保存 ${data.saved} 条数据，跳过 ${data.skipped} 条重复`);
+        }
+    })
+    .catch(err => showToast('保存失败: ' + err.message, 'error'));
+}
+
+// 回车搜索
+document.getElementById('searchKeyword').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') doSearch();
+});
+</script>
+{% endblock %}

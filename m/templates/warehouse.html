@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+
+{% block title %}数据仓库 - CYBER DATA{% endblock %}
+
+{% block page_title %}数据仓库{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 筛选区域 */
+    .filter-section {
+        margin-bottom: 25px;
+    }
+    
+    .filter-row {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    
+    .filter-input {
+        flex: 1;
+        min-width: 200px;
+        padding: 12px 16px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: #e0e7ff;
+    }
+    
+    .filter-input:focus {
+        outline: none;
+        border-color: #00d4ff;
+        box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+    }
+    
+    .filter-select {
+        padding: 12px 16px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: #e0e7ff;
+        min-width: 150px;
+    }
+    
+    .filter-select option {
+        background: #0f1628;
+    }
+    
+    /* 表格区域 */
+    .table-wrapper {
+        overflow-x: auto;
+    }
+    
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .data-table th {
+        padding: 15px;
+        text-align: left;
+        color: #00d4ff;
+        font-weight: 500;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+        white-space: nowrap;
+    }
+    
+    .data-table td {
+        padding: 15px;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        vertical-align: top;
+    }
+    
+    .data-table tr:hover {
+        background: rgba(0, 212, 255, 0.05);
+    }
+    
+    .data-table input[type="checkbox"] {
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border: 2px solid #00d4ff;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    
+    .data-table input[type="checkbox"]:checked {
+        background: linear-gradient(135deg, #00d4ff, #a855f7);
+    }
+    
+    .data-table input[type="checkbox"]:checked::after {
+        content: '✓';
+        display: block;
+        color: white;
+        text-align: center;
+        line-height: 16px;
+    }
+    
+    .cell-title {
+        max-width: 300px;
+        color: #e0e7ff;
+    }
+    
+    .cell-title a {
+        color: inherit;
+        text-decoration: none;
+    }
+    
+    .cell-title a:hover {
+        color: #00d4ff;
+    }
+    
+    .cell-summary {
+        max-width: 350px;
+        color: #94a3b8;
+        font-size: 0.9rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .cell-keyword {
+        display: inline-block;
+        padding: 4px 10px;
+        background: rgba(168, 85, 247, 0.2);
+        border: 1px solid #a855f7;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        color: #a855f7;
+    }
+    
+    .cell-date {
+        color: #64748b;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+    
+    .cell-cover {
+        width: 80px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 4px;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    /* 批量操作栏 */
+    .batch-actions {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+        padding: 15px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 8px;
+        align-items: center;
+    }
+    
+    .batch-actions .select-info {
+        color: #94a3b8;
+        margin-right: auto;
+    }
+    
+    .batch-actions .select-info span {
+        color: #00d4ff;
+        font-weight: 600;
+    }
+    
+    /* 空状态 */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #64748b;
+    }
+    
+    .empty-state .icon {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        opacity: 0.5;
+    }
+    
+    /* 消息提示 */
+    .toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        border-radius: 8px;
+        z-index: 9999;
+        animation: slideIn 0.3s ease;
+    }
+    
+    .toast.success {
+        background: rgba(34, 197, 94, 0.9);
+        border: 1px solid #22c55e;
+    }
+    
+    .toast.error {
+        background: rgba(255, 0, 255, 0.2);
+        border: 1px solid #ff00ff;
+        color: #ff6b9d;
+    }
+    
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    
+    /* 迷你按钮 */
+    .cyber-btn-mini {
+        padding: 4px 8px;
+        background: transparent;
+        border: 1px solid var(--neon-cyan);
+        color: var(--neon-cyan);
+        border-radius: 4px;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .cyber-btn-mini:hover {
+        background: rgba(0, 212, 255, 0.1);
+        box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+    }
+    
+    /* 内容模态框 */
+    .content-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .content-modal.active {
+        display: flex;
+    }
+    
+    .content-modal-box {
+        background: #0f1628;
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 16px;
+        width: 90%;
+        max-width: 900px;
+        max-height: 85vh;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .content-modal-box::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #00d4ff, #a855f7, #ff00ff);
+    }
+    
+    .content-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 25px;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .content-modal-title {
+        color: #00d4ff;
+        font-size: 1.1rem;
+        max-width: 80%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .content-modal-close {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: color 0.3s;
+    }
+    
+    .content-modal-close:hover {
+        color: #ff00ff;
+    }
+    
+    .content-modal-body {
+        padding: 25px;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+    
+    .content-modal-body::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .content-modal-body::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.3);
+    }
+    
+    .content-modal-body::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, #00d4ff, #a855f7);
+        border-radius: 3px;
+    }
+    
+    .content-text {
+        color: #e0e7ff;
+        line-height: 1.8;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+    
+    .content-loading {
+        text-align: center;
+        padding: 40px;
+        color: #64748b;
+    }
+    
+    .content-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(0, 212, 255, 0.2);
+        border-top-color: #00d4ff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cyber-card filter-section">
+    <div class="cyber-card-title">
+        <span>◈</span> 数据筛选
+    </div>
+    
+    <form method="GET" class="filter-row">
+        <input type="text" name="q" class="filter-input" placeholder="搜索关键词、标题、摘要..." value="{{ q }}">
+        <select name="date" class="filter-select">
+            <option value="">全部日期</option>
+            {% for d in dates %}
+            <option value="{{ d }}" {% if d == date %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="cyber-btn cyber-btn-primary">筛选</button>
+        <a href="/warehouse" class="cyber-btn cyber-btn-secondary">重置</a>
+    </form>
+</div>
+
+<div class="cyber-card">
+    <div class="cyber-card-title">
+        <span>◇</span> 数据列表 <span style="color: #94a3b8; font-size: 0.9rem;">({{ rows|length }} 条记录)</span>
+    </div>
+    
+    <div class="batch-actions">
+        <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+        <label for="selectAll" style="color: #94a3b8; cursor: pointer;">全选</label>
+        <div class="select-info">已选择 <span id="selectedCount">0</span> 条</div>
+        <button class="cyber-btn cyber-btn-danger" onclick="deleteSelected()">删除选中</button>
+    </div>
+    
+    {% if rows %}
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th width="40"></th>
+                    <th>封面</th>
+                    <th>标题</th>
+                    <th>摘要</th>
+                    <th>关键词</th>
+                    <th>日期</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>
+                        <input type="checkbox" class="row-checkbox" value="{{ row.id }}" onchange="updateSelectedCount()">
+                    </td>
+                    <td>
+                        {% if row.cover %}
+                        <img src="{{ row.cover }}" class="cell-cover" onerror="this.style.display='none'">
+                        {% else %}
+                        <span style="color: #64748b;">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="cell-title">
+                        <a href="{{ row.url }}" target="_blank">{{ row.title or '无标题' }}</a>
+                        {% if row.url %}
+                        <button class="cyber-btn-mini" onclick="viewContent('{{ row.url }}', event)" title="查看网页内容" style="margin-left: 10px; padding: 4px 8px; font-size: 0.75rem;">内容</button>
+                        {% endif %}
+                    </td>
+                    <td class="cell-summary">{{ row.summary or '-' }}</td>
+                    <td>
+                        {% if row.keyword %}
+                        <span class="cell-keyword">{{ row.keyword }}</span>
+                        {% else %}
+                        <span style="color: #64748b;">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="cell-date">{{ row.created_at[:16] if row.created_at else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">◎</div>
+        <p>暂无数据</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 网页内容模态框 -->
+<div class="content-modal" id="contentModal">
+    <div class="content-modal-box">
+        <div class="content-modal-header">
+            <h3 class="content-modal-title" id="contentTitle">网页内容</h3>
+            <button class="content-modal-close" onclick="closeContentModal()">×</button>
+        </div>
+        <div class="content-modal-body" id="contentBody">
+            <div class="content-loading">
+                <div class="content-spinner"></div>
+                <p>正在获取网页内容...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+function updateSelectedCount() {
+    const count = document.querySelectorAll('.row-checkbox:checked').length;
+    document.getElementById('selectedCount').textContent = count;
+}
+
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll').checked;
+    document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = selectAll);
+    updateSelectedCount();
+}
+
+function deleteSelected() {
+    const ids = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => parseInt(cb.value));
+    
+    if (!ids.length) {
+        showToast('请先选择要删除的数据', 'error');
+        return;
+    }
+    
+    if (!confirm(`确定要删除选中的 ${ids.length} 条数据吗？`)) {
+        return;
+    }
+    
+    fetch('/api/warehouse/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast(`成功删除 ${data.deleted} 条数据`);
+            setTimeout(() => location.reload(), 1000);
+        }
+    })
+    .catch(err => showToast('删除失败: ' + err.message, 'error'));
+}
+
+function viewContent(url, event) {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const modal = document.getElementById('contentModal');
+    const titleEl = document.getElementById('contentTitle');
+    const bodyEl = document.getElementById('contentBody');
+    
+    modal.classList.add('active');
+    titleEl.textContent = '网页内容';
+    bodyEl.innerHTML = `
+        <div class="content-loading">
+            <div class="content-spinner"></div>
+            <p>正在获取网页内容...</p>
+        </div>
+    `;
+    
+    fetch('/api/fetch-content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            bodyEl.innerHTML = `
+                <div class="content-loading">
+                    <p style="color: #ff6b9d;">${data.error}</p>
+                </div>
+            `;
+        } else {
+            titleEl.textContent = data.title || '网页内容';
+            bodyEl.innerHTML = `<div class="content-text">${data.content || '无内容'}</div>`;
+        }
+    })
+    .catch(err => {
+        bodyEl.innerHTML = `
+            <div class="content-loading">
+                <p style="color: #ff6b9d;">获取失败: ${err.message}</p>
+            </div>
+        `;
+    });
+}
+
+function closeContentModal() {
+    document.getElementById('contentModal').classList.remove('active');
+}
+
+// 点击遮罩层关闭
+document.getElementById('contentModal').addEventListener('click', function(e) {
+    if (e.target === this) closeContentModal();
+});
+</script>
+{% endblock %}

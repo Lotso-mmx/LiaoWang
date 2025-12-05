@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+
+{% block title %}抓取任务 - CYBER DATA{% endblock %}
+
+{% block page_title %}抓取任务管理{% endblock %}
+
+{% block extra_css %}
+<style>
+    .section-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+        margin-bottom: 25px;
+    }
+    
+    @media (max-width: 1200px) {
+        .section-grid { grid-template-columns: 1fr; }
+    }
+    
+    /* 新建任务表单 */
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+    
+    .form-group {
+        margin-bottom: 15px;
+    }
+    
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+    
+    .form-label {
+        display: block;
+        color: #00d4ff;
+        font-size: 0.85rem;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .form-input, .form-select, .form-textarea {
+        width: 100%;
+        padding: 12px 16px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 8px;
+        color: #e0e7ff;
+        font-size: 0.95rem;
+    }
+    
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+        outline: none;
+        border-color: #00d4ff;
+        box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+    }
+    
+    .form-select option {
+        background: #0f1628;
+    }
+    
+    .form-textarea {
+        min-height: 80px;
+        resize: vertical;
+        font-family: monospace;
+    }
+    
+    /* 任务列表 */
+    .job-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .job-item {
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        border-radius: 10px;
+        margin-bottom: 15px;
+        position: relative;
+    }
+    
+    .job-item:hover {
+        border-color: rgba(0, 212, 255, 0.3);
+        background: rgba(0, 212, 255, 0.05);
+    }
+    
+    .job-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+    
+    .job-type {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .job-type.html {
+        background: rgba(0, 212, 255, 0.2);
+        border: 1px solid #00d4ff;
+        color: #00d4ff;
+    }
+    
+    .job-type.api {
+        background: rgba(168, 85, 247, 0.2);
+        border: 1px solid #a855f7;
+        color: #a855f7;
+    }
+    
+    .job-status {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 15px;
+        font-size: 0.75rem;
+    }
+    
+    .job-status.enabled {
+        background: rgba(34, 197, 94, 0.2);
+        border: 1px solid #22c55e;
+        color: #22c55e;
+    }
+    
+    .job-status.disabled {
+        background: rgba(239, 68, 68, 0.2);
+        border: 1px solid #ef4444;
+        color: #ef4444;
+    }
+    
+    .job-url {
+        color: #94a3b8;
+        font-size: 0.9rem;
+        word-break: break-all;
+        margin-bottom: 10px;
+    }
+    
+    .job-info {
+        display: flex;
+        gap: 20px;
+        color: #64748b;
+        font-size: 0.85rem;
+        margin-bottom: 15px;
+    }
+    
+    .job-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .job-actions button {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+    }
+    
+    /* 日志区域 */
+    .logs-section {
+        margin-top: 25px;
+    }
+    
+    .log-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .log-item {
+        display: flex;
+        gap: 15px;
+        padding: 12px 15px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 6px;
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+        align-items: center;
+    }
+    
+    .log-time {
+        color: #64748b;
+        white-space: nowrap;
+    }
+    
+    .log-status {
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+    }
+    
+    .log-status.success {
+        background: rgba(34, 197, 94, 0.2);
+        color: #22c55e;
+    }
+    
+    .log-status.error {
+        background: rgba(255, 0, 255, 0.2);
+        color: #ff6b9d;
+    }
+    
+    .log-message {
+        color: #94a3b8;
+        flex: 1;
+    }
+    
+    .log-count {
+        color: #00d4ff;
+    }
+    
+    /* 消息提示 */
+    .toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        border-radius: 8px;
+        z-index: 9999;
+        animation: slideIn 0.3s ease;
+    }
+    
+    .toast.success {
+        background: rgba(34, 197, 94, 0.9);
+        border: 1px solid #22c55e;
+    }
+    
+    .toast.error {
+        background: rgba(255, 0, 255, 0.2);
+        border: 1px solid #ff00ff;
+        color: #ff6b9d;
+    }
+    
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #64748b;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-grid">
+    <!-- 新建任务 -->
+    <div class="cyber-card">
+        <div class="cyber-card-title">
+            <span>◈</span> 新建抓取任务
+        </div>
+        
+        <form id="jobForm" onsubmit="createJob(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">任务类型</label>
+                    <select name="type" class="form-select" required>
+                        <option value="html">HTML 页面</option>
+                        <option value="api">API 接口</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">定时间隔(秒)</label>
+                    <input type="number" name="frequency_sec" class="form-input" value="0" min="0" placeholder="0表示不定时">
+                </div>
+                
+                <div class="form-group full-width">
+                    <label class="form-label">目标 URL</label>
+                    <input type="url" name="url" class="form-input" required placeholder="https://example.com/...">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">最大条数</label>
+                    <input type="number" name="max_items" class="form-input" value="200" min="1" max="1000">
+                </div>
+                
+                <div class="form-group full-width">
+                    <label class="form-label">请求头 (JSON格式，可选)</label>
+                    <textarea name="headers_json" class="form-textarea" placeholder='{"User-Agent": "..."}'></textarea>
+                </div>
+            </div>
+            
+            <button type="submit" class="cyber-btn cyber-btn-primary" style="margin-top: 15px;">创建任务</button>
+        </form>
+    </div>
+    
+    <!-- 任务列表 -->
+    <div class="cyber-card">
+        <div class="cyber-card-title">
+            <span>◇</span> 任务列表 <span style="color: #94a3b8; font-size: 0.9rem;">({{ jobs|length }} 个任务)</span>
+        </div>
+        
+        <div class="job-list">
+            {% if jobs %}
+                {% for job in jobs %}
+                <div class="job-item" id="job-{{ job.id }}">
+                    <div class="job-header">
+                        <div>
+                            <span class="job-type {{ job.type }}">{{ job.type }}</span>
+                            <span class="job-status {{ 'enabled' if job.enabled else 'disabled' }}">
+                                {{ '运行中' if job.enabled else '已停止' }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="job-url">{{ job.url }}</div>
+                    <div class="job-info">
+                        <span>间隔: {{ job.frequency_sec }}秒</span>
+                        <span>最大: {{ job.max_items or 200 }}条</span>
+                    </div>
+                    <div class="job-actions">
+                        <button class="cyber-btn cyber-btn-primary" onclick="runJob({{ job.id }})">立即执行</button>
+                        <button class="cyber-btn cyber-btn-secondary" onclick="toggleJob({{ job.id }}, {{ 0 if job.enabled else 1 }})">
+                            {{ '停止' if job.enabled else '启动' }}
+                        </button>
+                        <button class="cyber-btn cyber-btn-danger" onclick="deleteJob({{ job.id }})">删除</button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>暂无任务，请创建新任务</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 执行日志 -->
+<div class="cyber-card logs-section">
+    <div class="cyber-card-title">
+        <span>◆</span> 执行日志
+    </div>
+    
+    <div class="log-list">
+        {% if logs %}
+            {% for log in logs %}
+            <div class="log-item">
+                <span class="log-time">{{ log.run_at[:16] if log.run_at else '-' }}</span>
+                <span class="log-status {{ log.status }}">{{ log.status }}</span>
+                <span class="log-message">{{ log.message or '-' }}</span>
+                <span class="log-count">{{ log.count or 0 }} 条</span>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <p>暂无日志</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+function createJob(e) {
+    e.preventDefault();
+    const form = document.getElementById('jobForm');
+    const data = {
+        type: form.type.value,
+        url: form.url.value,
+        frequency_sec: parseInt(form.frequency_sec.value) || 0,
+        max_items: parseInt(form.max_items.value) || 200,
+        headers_json: form.headers_json.value
+    };
+    
+    fetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast('任务创建成功');
+            setTimeout(() => location.reload(), 1000);
+        }
+    })
+    .catch(err => showToast('创建失败: ' + err.message, 'error'));
+}
+
+function runJob(id) {
+    fetch('/api/jobs/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast(`执行完成，获取 ${data.count || 0} 条数据`);
+            setTimeout(() => location.reload(), 1500);
+        }
+    })
+    .catch(err => showToast('执行失败: ' + err.message, 'error'));
+}
+
+function toggleJob(id, enable) {
+    fetch('/api/jobs/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, enable: !!enable })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast(enable ? '任务已启动' : '任务已停止');
+            setTimeout(() => location.reload(), 1000);
+        }
+    })
+    .catch(err => showToast('操作失败: ' + err.message, 'error'));
+}
+
+function deleteJob(id) {
+    if (!confirm('确定要删除这个任务吗？相关日志也会被删除。')) return;
+    
+    fetch('/api/jobs/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            showToast(data.error, 'error');
+        } else {
+            showToast('任务已删除');
+            document.getElementById('job-' + id)?.remove();
+        }
+    })
+    .catch(err => showToast('删除失败: ' + err.message, 'error'));
+}
+</script>
+{% endblock %}
